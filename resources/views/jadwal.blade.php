@@ -6,6 +6,10 @@
     <title>Jadwal Peminjaman — Lab Bisnis Digital</title>
     <meta name="description" content="Jadwal peminjaman laboratorium Bisnis Digital aktif dan mendatang.">
 
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}">
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -52,12 +56,14 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center">
                 <a href="/" class="flex items-center gap-3 group">
-                    <div class="w-9 h-9 bg-gradient-brand rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/30 group-hover:scale-110 transition-transform">
-                        <i class="fa-solid fa-flask text-white text-sm"></i>
-                    </div>
+                    <img src="{{ asset('images/logo.png') }}"
+                         alt="Logo Lab Bisnis Digital"
+                         class="w-10 h-10 object-contain rounded-xl bg-white/10 p-1 group-hover:scale-105 transition-transform">
                     <div>
-                        <span class="font-black text-white text-base">Lab</span><span class="font-black text-gradient text-base">Booking</span>
-                        <p class="text-[9px] text-gray-500 uppercase tracking-widest">Bisnis Digital</p>
+                        <div class="flex items-center">
+                            <span class="font-black text-white text-base">Lab</span><span class="font-black text-gradient text-base">Booking</span>
+                        </div>
+                        <p class="text-[9px] text-gray-400 uppercase tracking-widest font-semibold">Bisnis Digital UPNVJT</p>
                     </div>
                 </a>
 
@@ -184,8 +190,23 @@
         </div>
     </main>
 
+    <!-- FOOTER -->
+    <footer class="bg-premium-dark border-t border-white/5 py-10 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo" class="w-8 h-8 object-contain rounded-lg bg-white/10 p-1">
+                <div>
+                    <span class="font-black text-white text-sm">Lab<span class="text-gradient">Booking</span></span>
+                    <span class="text-gray-500 text-xs ml-1">· Bisnis Digital UPNVJT</span>
+                </div>
+            </div>
+            <p class="text-gray-500 text-xs">© {{ date('Y') }} Laboratorium Bisnis Digital UPN Veteran Jawa Timur. All rights reserved.</p>
+        </div>
+    </footer>
+
     <!-- Floating Document Button with Embed & Download -->
     @include('components.floating-documents')
 
 </body>
 </html>
+

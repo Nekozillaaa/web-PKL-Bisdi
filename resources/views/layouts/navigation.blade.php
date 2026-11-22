@@ -13,12 +13,14 @@
             <!-- Logo -->
             <div class="shrink-0 flex items-center">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 group">
-                    <div class="w-9 h-9 bg-gradient-brand rounded-xl flex items-center justify-center shadow-lg shadow-brand-orange/30 group-hover:scale-110 transition-transform duration-300">
-                        <i class="fa-solid fa-flask text-white text-sm"></i>
-                    </div>
+                    <img src="{{ asset('images/logo.png') }}"
+                         alt="Logo Lab Bisnis Digital"
+                         class="w-10 h-10 object-contain rounded-xl bg-white/10 p-1 group-hover:scale-105 transition-transform duration-300">
                     <div>
-                        <span class="font-black text-white text-base leading-none tracking-tight">Lab</span><span class="font-black text-gradient text-base leading-none tracking-tight">Booking</span>
-                        <p class="text-[9px] font-semibold text-gray-500 uppercase tracking-widest mt-0.5">Sistem Peminjaman Lab</p>
+                        <div class="flex items-center">
+                            <span class="font-black text-white text-base leading-none tracking-tight">Lab</span><span class="font-black text-gradient text-base leading-none tracking-tight">Booking</span>
+                        </div>
+                        <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-widest mt-0.5">Bisnis Digital UPNVJT</p>
                     </div>
                 </a>
             </div>

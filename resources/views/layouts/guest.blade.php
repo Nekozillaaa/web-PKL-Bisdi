@@ -7,6 +7,10 @@
 
         <title>{{ config('app.name', 'Lab Booking') }}</title>
 
+        <!-- Favicon -->
+        <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}">
+
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -29,14 +33,14 @@
             <!-- Logo / Brand -->
             <div class="relative z-10 mb-8">
                 <a href="/" class="flex flex-col items-center gap-3 group">
-                    <div class="w-14 h-14 bg-gradient-brand rounded-2xl flex items-center justify-center shadow-xl shadow-brand-orange/30 group-hover:scale-110 transition-transform duration-300">
-                        <i class="fa-solid fa-flask text-white text-xl"></i>
-                    </div>
+                    <img src="{{ asset('images/logo.png') }}"
+                         alt="Logo Lab Bisnis Digital"
+                         class="w-16 h-16 object-contain rounded-2xl bg-white/10 p-2 shadow-xl shadow-brand-orange/20 group-hover:scale-105 transition-transform duration-300">
                     <div class="text-center">
                         <p class="font-black text-xl text-white tracking-tight">
                             Lab<span class="text-gradient">Booking</span>
                         </p>
-                        <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Sistem Peminjaman Laboratorium</p>
+                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mt-0.5">Bisnis Digital UPNVJT</p>
                     </div>
                 </a>
             </div>

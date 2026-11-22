@@ -34,12 +34,10 @@
         <!-- Header -->
         <div class="px-5 py-4 border-b border-white/5 bg-premium-gray/40">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-gradient-brand rounded-xl flex items-center justify-center shadow">
-                    <i class="fa-solid fa-folder-open text-white text-sm"></i>
-                </div>
+                <img src="{{ asset('images/logo.png') }}" alt="Logo" class="w-9 h-9 object-contain rounded-xl bg-white/10 p-1">
                 <div>
                     <p class="font-bold text-white text-sm">Dokumen & Template Lab</p>
-                    <p class="text-gray-500 text-xs">Unduh atau preview formulir & panduan</p>
+                    <p class="text-gray-400 text-xs">Unduh atau preview formulir & panduan</p>
                 </div>
             </div>
         </div>
@@ -172,3 +170,4 @@
         </div>
     </div>
 </div>
+
