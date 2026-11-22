@@ -74,7 +74,25 @@ class DatabaseSeeder extends Seeder
             'filename' => 'sop_lab_bisnis_digital.pdf',
             'path' => 'documents/sop_lab_bisnis_digital.pdf',
             'mime_type' => 'application/pdf',
-            'file_size' => 1024,
+            'file_size' => 823,
+            'is_active' => true,
+        ]);
+
+        LabDocument::create([
+            'title' => 'Pedoman Penggunaan Website Lab Booking',
+            'filename' => 'pedoman_penggunaan_website.pdf',
+            'path' => 'documents/pedoman_penggunaan_website.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 2688,
+            'is_active' => true,
+        ]);
+
+        LabDocument::create([
+            'title' => 'Template Surat Permohonan Peminjaman Lab',
+            'filename' => 'template_surat_peminjaman_lab.pdf',
+            'path' => 'documents/template_surat_peminjaman_lab.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 2436,
             'is_active' => true,
         ]);
     }

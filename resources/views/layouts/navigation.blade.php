@@ -46,6 +46,10 @@
                        class="text-sm font-medium transition-colors duration-200 {{ request()->routeIs('admin.documents.*') ? 'text-brand-orange' : 'text-gray-400 hover:text-white' }}">
                         <i class="fa-solid fa-folder-open mr-1.5 text-xs"></i>Kelola Dokumen
                     </a>
+                    <a href="{{ route('admin.logbook.index') }}"
+                       class="text-sm font-medium transition-colors duration-200 {{ request()->routeIs('admin.logbook.*') ? 'text-brand-orange' : 'text-gray-400 hover:text-white' }}">
+                        <i class="fa-solid fa-clipboard-list mr-1.5 text-xs"></i>Logbook Lab
+                    </a>
                 @endif
             </div>
 
@@ -195,6 +199,10 @@
                 <a href="{{ route('admin.documents.index') }}"
                    class="block px-4 py-3 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('admin.documents.*') ? 'bg-brand-orange/10 text-brand-orange' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
                     <i class="fa-solid fa-folder-open mr-2 text-xs"></i>Kelola Dokumen
+                </a>
+                <a href="{{ route('admin.logbook.index') }}"
+                   class="block px-4 py-3 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('admin.logbook.*') ? 'bg-brand-orange/10 text-brand-orange' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                    <i class="fa-solid fa-clipboard-list mr-2 text-xs"></i>Logbook Lab
                 </a>
             @endif
 

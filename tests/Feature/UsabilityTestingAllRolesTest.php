@@ -96,7 +96,12 @@ class UsabilityTestingAllRolesTest extends TestCase
         $response = $this->get(route('home'));
         $response->assertStatus(200);
         $response->assertSee('Lab Bisnis Digital');
-        $response->assertSee('Absensi Masuk Lab');
+        $response->assertSee('Absensi / Logbook');
+
+        // Check separated logbook page
+        $logbookPage = $this->get(route('logbook.index'));
+        $logbookPage->assertStatus(200);
+        $logbookPage->assertSee('Isi Absensi Masuk');
 
         // Submit absensi
         $postResponse = $this->post(route('logbook.store'), [

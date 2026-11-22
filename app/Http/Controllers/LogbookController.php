@@ -8,6 +8,25 @@ use Illuminate\Http\Request;
 
 class LogbookController extends Controller
 {
+    public function index(Request $request)
+    {
+        $date = $request->input('date', Carbon::today()->toDateString());
+        $month = $request->input('month');
+        $year = $request->input('year', Carbon::today()->year);
+
+        $query = LabLogbook::query();
+
+        if ($month) {
+            $query->whereYear('entry_at', $year)->whereMonth('entry_at', $month);
+        } else {
+            $query->whereDate('entry_at', $date);
+        }
+
+        $logbooks = $query->orderByDesc('entry_at')->get();
+
+        return view('logbook', compact('logbooks', 'date', 'month', 'year'));
+    }
+
     public function store(Request $request)
     {
         $request->validate([

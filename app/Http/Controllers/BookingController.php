@@ -285,4 +285,42 @@ class BookingController extends Controller
 
         return Storage::disk('public')->download($booking->attachment_path, $booking->attachment_name);
     }
+
+    public function viewAttachment(Booking $booking)
+    {
+        $user = Auth::user();
+
+        if ($user->role === 'mahasiswa' && $booking->user_id !== $user->id) {
+            abort(403);
+        }
+
+        if (! $booking->attachment_path || ! Storage::disk('public')->exists($booking->attachment_path)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        $fullPath = Storage::disk('public')->path($booking->attachment_path);
+        $ext = strtolower(pathinfo($booking->attachment_name ?? '', PATHINFO_EXTENSION));
+
+        $mimeTypes = [
+            'pdf' => 'application/pdf',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'txt' => 'text/plain',
+        ];
+        $mime = $mimeTypes[$ext] ?? 'application/pdf';
+
+        if (file_exists($fullPath)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.($booking->attachment_name ?? 'lampiran').'"',
+            ]);
+        }
+
+        return Storage::disk('public')->response($booking->attachment_path, $booking->attachment_name, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="'.($booking->attachment_name ?? 'lampiran').'"',
+        ], 'inline');
+    }
 }

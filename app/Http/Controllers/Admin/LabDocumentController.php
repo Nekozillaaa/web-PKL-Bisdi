@@ -58,9 +58,34 @@ class LabDocumentController extends Controller
             abort(404, 'Dokumen tidak ditemukan.');
         }
 
+        $fullPath = Storage::disk('public')->path($document->path);
+
+        $mime = $document->mime_type;
+        $ext = strtolower(pathinfo($document->filename, PATHINFO_EXTENSION));
+
+        if (! $mime || $mime === 'application/octet-stream') {
+            $mimeTypes = [
+                'pdf' => 'application/pdf',
+                'png' => 'image/png',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'webp' => 'image/webp',
+                'txt' => 'text/plain',
+            ];
+            $mime = $mimeTypes[$ext] ?? 'application/pdf';
+        }
+
+        if (file_exists($fullPath)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.$document->filename.'"',
+                'Cache-Control' => 'no-cache, private',
+            ]);
+        }
+
         return Storage::disk('public')->response($document->path, $document->filename, [
-            'Content-Type' => $document->mime_type ?? 'application/pdf',
+            'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="'.$document->filename.'"',
-        ]);
+        ], 'inline');
     }
 }

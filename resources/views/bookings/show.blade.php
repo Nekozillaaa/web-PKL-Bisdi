@@ -89,24 +89,37 @@
 
                 @if($booking->attachment_path)
                 <div class="card-dark rounded-2xl border border-white/7 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-white/5 bg-premium-gray/30">
+                    <div class="px-6 py-4 border-b border-white/5 bg-premium-gray/30 flex items-center justify-between">
                         <h3 class="font-bold text-white text-sm flex items-center gap-2">
                             <i class="fa-solid fa-paperclip text-brand-orange"></i>
-                            Dokumen Lampiran
+                            Dokumen Lampiran / Surat Peminjaman
                         </h3>
                     </div>
                     <div class="p-6">
-                        <a href="{{ route('bookings.attachment', $booking->id) }}"
-                           class="flex items-center gap-3 p-3 bg-brand-orange/5 border border-brand-orange/20 rounded-xl hover:bg-brand-orange/10 transition-colors group">
-                            <div class="w-10 h-10 bg-brand-orange/10 rounded-lg flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-file-arrow-down text-brand-orange"></i>
+                        <div class="flex items-center justify-between gap-3 p-4 bg-brand-orange/5 border border-brand-orange/20 rounded-xl">
+                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                <div class="w-10 h-10 bg-brand-orange/10 rounded-lg flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-file-pdf text-brand-orange text-lg"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-white text-sm font-semibold truncate">{{ $booking->attachment_name }}</p>
+                                    <p class="text-gray-500 text-xs">Surat Pengantar / Proposal Peminjaman</p>
+                                </div>
                             </div>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-white text-sm font-semibold truncate">{{ $booking->attachment_name }}</p>
-                                <p class="text-gray-500 text-xs">Klik untuk unduh lampiran</p>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <a href="{{ route('bookings.attachment.view', $booking->id) }}"
+                                   target="_blank"
+                                   class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors text-xs font-bold inline-flex items-center gap-1.5"
+                                   title="Preview Surat di Tab Baru">
+                                    <i class="fa-solid fa-eye text-xs"></i> Preview
+                                </a>
+                                <a href="{{ route('bookings.attachment', $booking->id) }}"
+                                   class="px-3 py-1.5 bg-brand-orange hover:bg-orange-600 text-white rounded-lg transition-colors text-xs font-bold inline-flex items-center gap-1.5"
+                                   title="Unduh Lampiran">
+                                    <i class="fa-solid fa-download text-xs"></i> Unduh
+                                </a>
                             </div>
-                            <i class="fa-solid fa-download text-brand-orange text-xs group-hover:translate-y-0.5 transition-transform"></i>
-                        </a>
+                        </div>
                     </div>
                 </div>
                 @endif
