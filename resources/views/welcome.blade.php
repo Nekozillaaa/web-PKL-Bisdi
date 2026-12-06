@@ -280,6 +280,16 @@
                                         Disetujui
                                     </span>
                                 </div>
+                                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[10px] font-bold">
+                                        {{ $schedule->booking_type_label }}
+                                    </span>
+                                    @if($schedule->activity_category_label)
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-[10px] font-bold">
+                                            <i class="fa-solid fa-tag text-[9px]"></i> {{ $schedule->activity_category_label }}
+                                        </span>
+                                    @endif
+                                </div>
                                 <p class="text-gray-400 text-xs mb-3">Pemohon: <span class="text-white font-medium">{{ $schedule->user->name }}</span></p>
                             </div>
                             <div class="pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
@@ -357,10 +367,10 @@
 
                         <div>
                             <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                                NIM / NIP <span class="text-gray-500 font-normal">(Opsional)</span>
+                                NPM / NIP <span class="text-gray-500 font-normal">(Opsional)</span>
                             </label>
                             <input type="text" name="nim" value="{{ old('nim') }}"
-                                   placeholder="Nomor induk mahasiswa / dosen"
+                                   placeholder="Nomor pokok mahasiswa / pegawai"
                                    class="input-field">
                         </div>
 
@@ -414,7 +424,7 @@
                                 </div>
                                 <p class="text-gray-400 text-xs truncate">{{ $log->purpose }}</p>
                                 @if($log->nim)
-                                    <p class="text-gray-600 text-xs font-mono">NIM: {{ $log->nim }}</p>
+                                    <p class="text-gray-600 text-xs font-mono">NPM: {{ $log->nim }}</p>
                                 @endif
                             </div>
                         </div>

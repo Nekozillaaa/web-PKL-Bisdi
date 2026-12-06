@@ -21,7 +21,7 @@ class BookingController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = Booking::with(['laboratory', 'user']);
+        $query = Booking::with(['laboratory', 'user', 'items']);
 
         if ($user->role === 'mahasiswa') {
             $query->where('user_id', $user->id);
@@ -29,6 +29,14 @@ class BookingController extends Controller
             // Admin: apply filters
             if ($request->filled('status')) {
                 $query->where('status', $request->status);
+            }
+
+            if ($request->filled('booking_type')) {
+                $query->where('booking_type', $request->booking_type);
+            }
+
+            if ($request->filled('activity_category')) {
+                $query->where('activity_category', $request->activity_category);
             }
 
             if ($request->filled('search')) {
@@ -51,28 +59,51 @@ class BookingController extends Controller
         }
 
         $bookings = $query->latest()->get();
+        $categories = Booking::ACTIVITY_CATEGORIES;
+        $bookingTypes = Booking::BOOKING_TYPES;
 
-        return view('dashboard', compact('bookings'));
+        return view('dashboard', compact('bookings', 'categories', 'bookingTypes'));
     }
 
     public function create()
     {
         $lab = Laboratory::where('is_active', true)->first();
         $items = LabItem::where('is_active', true)->get();
+        $categories = Booking::ACTIVITY_CATEGORIES;
+        $bookingTypes = Booking::BOOKING_TYPES;
 
-        return view('bookings.create', compact('lab', 'items'));
+        return view('bookings.create', compact('lab', 'items', 'categories', 'bookingTypes'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
+            'booking_type' => 'sometimes|required|in:'.implode(',', array_keys(Booking::BOOKING_TYPES)),
             'start_time' => 'required|date|after_or_equal:today',
             'end_time' => 'required|date|after:start_time',
+            'activity_category' => 'sometimes|required|in:'.implode(',', array_keys(Booking::ACTIVITY_CATEGORIES)),
             'purpose' => 'required|string',
             'attachment' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,jpg,jpeg,png|max:10240',
             'items' => 'nullable|array',
             'items.*' => 'nullable|integer|min:0',
         ]);
+
+        $bookingType = $request->input('booking_type', 'both');
+        $needsLabRoom = in_array($bookingType, ['lab_only', 'both'], true);
+        $rawItems = $bookingType === 'lab_only' ? [] : $request->input('items', []);
+        $selectedItems = array_filter($rawItems, fn ($qty) => (int) $qty > 0);
+
+        if ($bookingType === 'item_only' && empty($selectedItems)) {
+            return back()->withInput()->withErrors([
+                'error' => 'Input Tidak Valid: Untuk peminjaman barang saja, silakan pilih minimal 1 perangkat/barang lab.',
+            ]);
+        }
+
+        if ($request->has('booking_type') && $bookingType === 'both' && empty($selectedItems)) {
+            return back()->withInput()->withErrors([
+                'error' => 'Input Tidak Valid: Untuk peminjaman lab & barang, silakan pilih minimal 1 perangkat/barang lab atau pilih opsi "Hanya Pinjam Lab".',
+            ]);
+        }
 
         $lab = Laboratory::where('is_active', true)->firstOrFail();
 
@@ -81,32 +112,35 @@ class BookingController extends Controller
 
             $labLocked = Laboratory::where('id', $lab->id)->lockForUpdate()->firstOrFail();
 
-            // 1. Validasi jadwal lab yang sedang berlangsung atau bentrok
-            $overlap = Booking::where('laboratory_id', $labLocked->id)
-                ->whereIn('status', ['pending', 'approved_admin', 'approved'])
-                ->where(function ($query) use ($request) {
-                    $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                        ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
-                        ->orWhere(function ($q) use ($request) {
-                            $q->where('start_time', '<=', $request->start_time)
-                                ->where('end_time', '>=', $request->end_time);
-                        });
-                })
-                ->first();
+            // 1. Validasi jadwal ruangan lab hanya jika peminjaman membutuhkan ruangan lab (lab_only / both)
+            if ($needsLabRoom) {
+                $overlap = Booking::where('laboratory_id', $labLocked->id)
+                    ->whereIn('status', ['pending', 'approved_admin', 'approved', 'approved_dosen', 'approved_laboran'])
+                    ->whereIn('booking_type', ['lab_only', 'both'])
+                    ->where(function ($query) use ($request) {
+                        $query->whereBetween('start_time', [$request->start_time, $request->end_time])
+                            ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
+                            ->orWhere(function ($q) use ($request) {
+                                $q->where('start_time', '<=', $request->start_time)
+                                    ->where('end_time', '>=', $request->end_time);
+                            });
+                    })
+                    ->first();
 
-            if ($overlap) {
-                DB::rollBack();
+                if ($overlap) {
+                    DB::rollBack();
 
-                $existingStart = Carbon::parse($overlap->start_time)->format('d M Y, H:i');
-                $existingEnd = Carbon::parse($overlap->end_time)->format('H:i');
+                    $existingStart = Carbon::parse($overlap->start_time)->format('d M Y, H:i');
+                    $existingEnd = Carbon::parse($overlap->end_time)->format('H:i');
 
-                return back()->withInput()->withErrors([
-                    'error' => "Input Tidak Valid: Jadwal peminjaman bentrok! Laboratorium sedang digunakan atau sudah dipesan pada {$existingStart} - {$existingEnd} oleh {$overlap->user->name}. Silakan pilih waktu lain.",
-                ]);
+                    return back()->withInput()->withErrors([
+                        'error' => "Input Tidak Valid: Jadwal peminjaman bentrok! Laboratorium sedang digunakan atau sudah dipesan pada {$existingStart} - {$existingEnd} oleh {$overlap->user->name}. Silakan pilih waktu lain.",
+                    ]);
+                }
             }
 
             // 2. Validasi ketersediaan dan bentrok peminjaman perangkat laboratorium
-            $selectedItems = array_filter($request->input('items', []), fn ($qty) => (int) $qty > 0);
+            $now = Carbon::now();
 
             foreach ($selectedItems as $itemId => $requestedQty) {
                 $labItem = LabItem::where('id', $itemId)->where('is_active', true)->lockForUpdate()->first();
@@ -127,20 +161,27 @@ class BookingController extends Controller
                     ]);
                 }
 
-                // Cek kuota perangkat yang sedang dipinjam pada rentang waktu yang sama
-                $usedUnits = BookingItem::where('lab_item_id', $itemId)
-                    ->whereHas('booking', function ($q) use ($request) {
-                        $q->whereIn('status', ['pending', 'approved_admin', 'approved'])
-                            ->where(function ($query) use ($request) {
-                                $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                                    ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
-                                    ->orWhere(function ($sub) use ($request) {
-                                        $sub->where('start_time', '<=', $request->start_time)
-                                            ->where('end_time', '>=', $request->end_time);
-                                    });
+                // Cek kuota perangkat yang sedang dipinjam (bentrok jadwal ATAU masih belum dikembalikan melewati jadwal selesai)
+                $usedUnits = (int) BookingItem::where('lab_item_id', $itemId)
+                    ->whereRaw('quantity > returned_quantity')
+                    ->whereHas('booking', function ($q) use ($request, $now) {
+                        $q->whereIn('status', ['pending', 'approved_admin', 'approved', 'approved_dosen', 'approved_laboran'])
+                            ->where(function ($timeScope) use ($request, $now) {
+                                $timeScope->where(function ($query) use ($request) {
+                                    $query->whereBetween('start_time', [$request->start_time, $request->end_time])
+                                        ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
+                                        ->orWhere(function ($sub) use ($request) {
+                                            $sub->where('start_time', '<=', $request->start_time)
+                                                ->where('end_time', '>=', $request->end_time);
+                                        });
+                                })->orWhere(function ($overdue) use ($now) {
+                                    $overdue->whereIn('status', ['approved_admin', 'approved', 'approved_dosen', 'approved_laboran'])
+                                        ->where('end_time', '<', $now);
+                                });
                             });
                     })
-                    ->sum('quantity');
+                    ->selectRaw('COALESCE(SUM(quantity - returned_quantity), 0) as unreturned')
+                    ->value('unreturned');
 
                 $remainingAvailable = $labItem->total_quantity - $usedUnits;
 
@@ -169,9 +210,11 @@ class BookingController extends Controller
             $booking = Booking::create([
                 'user_id' => Auth::id(),
                 'laboratory_id' => $labLocked->id,
+                'booking_type' => $bookingType,
                 'start_time' => $request->start_time,
                 'end_time' => $request->end_time,
                 'purpose' => $request->purpose,
+                'activity_category' => $request->input('activity_category'),
                 'status' => 'pending',
                 'equipment_checklist' => ['komputer' => 'baik', 'ac' => 'baik', 'kebersihan' => 'baik'],
                 'attachment_path' => $attachmentPath,
@@ -184,6 +227,8 @@ class BookingController extends Controller
                     'booking_id' => $booking->id,
                     'lab_item_id' => $itemId,
                     'quantity' => (int) $requestedQty,
+                    'returned_quantity' => 0,
+                    'return_status' => 'borrowed',
                 ]);
             }
 
@@ -222,7 +267,7 @@ class BookingController extends Controller
             abort(403);
         }
 
-        $booking->load(['laboratory', 'user', 'items.labItem', 'auditLogs.user']);
+        $booking->load(['laboratory', 'user', 'items.labItem', 'items.receivedBy', 'auditLogs.user']);
 
         return view('bookings.show', compact('booking'));
     }
@@ -243,9 +288,39 @@ class BookingController extends Controller
         try {
             DB::beginTransaction();
 
-            $booking = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+            $booking = Booking::with('items')->where('id', $booking->id)->lockForUpdate()->firstOrFail();
             $oldStatus = $booking->status;
-            $booking->status = $request->status;
+            $newStatus = $request->status;
+
+            $approvedStatuses = ['approved', 'approved_admin', 'approved_dosen', 'approved_laboran'];
+            $wasApproved = in_array($oldStatus, $approvedStatuses, true);
+            $willBeApproved = in_array($newStatus, $approvedStatuses, true);
+
+            // Saat disetujui pertama kali, kurangi stok tersedia pada LabItem
+            if (! $wasApproved && $willBeApproved) {
+                foreach ($booking->items as $bookingItem) {
+                    $labItem = LabItem::where('id', $bookingItem->lab_item_id)->lockForUpdate()->first();
+                    if ($labItem) {
+                        $unreturned = $bookingItem->remainingQuantity();
+                        $labItem->available_quantity = max(0, $labItem->available_quantity - $unreturned);
+                        $labItem->save();
+                    }
+                }
+            }
+
+            // Jika sebelumnya disetujui lalu ditolak, kembalikan stok yang belum dikembalikan
+            if ($wasApproved && $newStatus === 'rejected') {
+                foreach ($booking->items as $bookingItem) {
+                    $labItem = LabItem::where('id', $bookingItem->lab_item_id)->lockForUpdate()->first();
+                    if ($labItem) {
+                        $unreturned = $bookingItem->remainingQuantity();
+                        $labItem->available_quantity = min($labItem->total_quantity, $labItem->available_quantity + $unreturned);
+                        $labItem->save();
+                    }
+                }
+            }
+
+            $booking->status = $newStatus;
             $booking->save();
 
             AuditLog::create([
@@ -253,7 +328,7 @@ class BookingController extends Controller
                 'user_id' => $user->id,
                 'action' => 'status_updated',
                 'status_from' => $oldStatus,
-                'status_to' => $request->status,
+                'status_to' => $newStatus,
                 'notes' => $request->notes ?? 'Status diupdate oleh '.$user->name,
             ]);
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ItemReturnController;
 use App\Http\Controllers\Admin\LabDocumentController;
 use App\Http\Controllers\Admin\LabItemController;
 use App\Http\Controllers\BookingController;
@@ -48,6 +49,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Logbook admin
     Route::get('logbook', [\App\Http\Controllers\Admin\LogbookController::class, 'index'])->name('logbook.index');
     Route::get('logbook/export', [\App\Http\Controllers\Admin\LogbookController::class, 'export'])->name('logbook.export');
+
+    // Pencatatan Pengembalian Barang (Library Circulation)
+    Route::get('returns', [ItemReturnController::class, 'index'])->name('returns.index');
+    Route::get('returns/{booking}', [ItemReturnController::class, 'show'])->name('returns.show');
+    Route::post('returns/{booking}', [ItemReturnController::class, 'store'])->name('returns.store');
 });
 
 require __DIR__.'/auth.php';

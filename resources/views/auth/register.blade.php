@@ -16,11 +16,11 @@
             <x-input-error :messages="$errors->get('name')" class="mt-2" />
         </div>
 
-        <!-- NIM / NIP -->
+        <!-- NPM / NIP -->
         <div>
-            <x-input-label for="nim_nip" :value="__('NIM / NIP')" />
+            <x-input-label for="nim_nip" :value="__('NPM / NIP')" />
             <x-text-input id="nim_nip" type="text" name="nim_nip" :value="old('nim_nip')"
-                          required placeholder="Masukkan NIM atau NIP Anda" />
+                          required placeholder="Masukkan NPM atau NIP Anda" />
             <x-input-error :messages="$errors->get('nim_nip')" class="mt-2" />
         </div>
 

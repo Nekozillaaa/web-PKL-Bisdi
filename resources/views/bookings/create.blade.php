@@ -21,7 +21,7 @@
                         @endforeach
                     </ul>
                 </div>
-            </div>
+            </div> 
         @endif
 
         <div class="card-dark rounded-2xl overflow-hidden border border-white/7">
@@ -43,7 +43,7 @@
             </div>
 
             <!-- Card Body -->
-            <div class="p-8">
+            <div class="p-8" x-data="{ bookingType: '{{ old('booking_type', 'both') }}' }">
                 <form action="{{ route('bookings.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                     @csrf
 
@@ -51,14 +51,70 @@
                         <input type="hidden" name="laboratory_id" value="{{ $lab->id }}">
                     @endif
 
-                    <!-- Info Lab -->
-                    <div class="flex items-center gap-3 p-4 bg-brand-orange/5 border border-brand-orange/20 rounded-xl">
+                    <!-- Jenis Peminjaman (Pisah Lab / Barang / Keduanya) -->
+                    <div class="space-y-2.5">
+                        <label class="label-dark">
+                            <i class="fa-solid fa-layer-group mr-2 text-brand-orange"></i>Jenis Peminjaman <span class="text-brand-orange">*</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label @click="bookingType = 'lab_only'"
+                                   :class="bookingType === 'lab_only' ? 'border-brand-orange bg-brand-orange/10 text-white' : 'border-white/10 bg-premium-gray/30 text-gray-400 hover:border-white/25'"
+                                   class="border rounded-xl p-3.5 cursor-pointer transition-all flex flex-col gap-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-door-open text-brand-orange"></i> Hanya Pinjam Lab
+                                    </span>
+                                    <input type="radio" name="booking_type" value="lab_only" x-model="bookingType" class="text-brand-orange bg-premium-dark border-white/20 focus:ring-brand-orange">
+                                </div>
+                                <span class="text-[11px] text-gray-500 leading-snug">Memesan ruangan lab saja tanpa alat tambahan.</span>
+                            </label>
+
+                            <label @click="bookingType = 'item_only'"
+                                   :class="bookingType === 'item_only' ? 'border-brand-orange bg-brand-orange/10 text-white' : 'border-white/10 bg-premium-gray/30 text-gray-400 hover:border-white/25'"
+                                   class="border rounded-xl p-3.5 cursor-pointer transition-all flex flex-col gap-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-laptop text-brand-orange"></i> Hanya Pinjam Barang
+                                    </span>
+                                    <input type="radio" name="booking_type" value="item_only" x-model="bookingType" class="text-brand-orange bg-premium-dark border-white/20 focus:ring-brand-orange">
+                                </div>
+                                <span class="text-[11px] text-gray-500 leading-snug">Pinjam perangkat saja, tidak bentrok jadwal ruangan lab.</span>
+                            </label>
+
+                            <label @click="bookingType = 'both'"
+                                   :class="bookingType === 'both' ? 'border-brand-orange bg-brand-orange/10 text-white' : 'border-white/10 bg-premium-gray/30 text-gray-400 hover:border-white/25'"
+                                   class="border rounded-xl p-3.5 cursor-pointer transition-all flex flex-col gap-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-boxes-stacked text-brand-orange"></i> Lab & Barang
+                                    </span>
+                                    <input type="radio" name="booking_type" value="both" x-model="bookingType" class="text-brand-orange bg-premium-dark border-white/20 focus:ring-brand-orange">
+                                </div>
+                                <span class="text-[11px] text-gray-500 leading-snug">Memesan ruangan lab sekaligus perangkat lab.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Info Lab / Info Barang Saja -->
+                    <div x-show="bookingType !== 'item_only'"
+                         class="flex items-center gap-3 p-4 bg-brand-orange/5 border border-brand-orange/20 rounded-xl">
                         <div class="w-9 h-9 bg-brand-orange/10 rounded-lg flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-microscope text-brand-orange text-sm"></i>
                         </div>
                         <div>
-                            <p class="text-xs text-gray-500 uppercase tracking-wider">Laboratorium</p>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider">Laboratorium yang Dipesan</p>
                             <p class="text-white font-bold text-sm">{{ $lab->name ?? 'Lab Bisnis Digital' }}</p>
+                        </div>
+                    </div>
+
+                    <div x-show="bookingType === 'item_only'" x-cloak
+                         class="flex items-center gap-3 p-4 bg-blue-500/5 border border-blue-500/20 rounded-xl">
+                        <div class="w-9 h-9 bg-blue-500/10 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-circle-info text-blue-400 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-blue-300 font-bold">Mode Peminjaman Barang Saja</p>
+                            <p class="text-gray-400 text-xs mt-0.5">Jadwal ruangan lab tidak dikunci, sehingga tetap tersedia bagi mahasiswa lain yang meminjam ruangan.</p>
                         </div>
                     </div>
 
@@ -88,10 +144,10 @@
 
                     <!-- Pilih Perangkat Lab (Inventaris) -->
                     @if(isset($items) && $items->isNotEmpty())
-                    <div class="space-y-3">
+                    <div x-show="bookingType !== 'lab_only'" class="space-y-3">
                         <label class="label-dark flex items-center justify-between">
                             <span><i class="fa-solid fa-boxes-stacked mr-2 text-brand-orange"></i>Pinjam Perangkat / Alat Lab</span>
-                            <span class="text-gray-500 font-normal text-xs">(Pilih & atur jumlah unit yang dibutuhkan)</span>
+                            <span class="text-gray-500 font-normal text-xs">(Pilih minimal 1 perangkat sesuai kebutuhan)</span>
                         </label>
                         <div class="divide-y divide-white/5 border border-white/10 rounded-xl bg-premium-gray/30 p-2 max-h-60 overflow-y-auto">
                             @foreach($items as $item)
@@ -107,6 +163,7 @@
                                            min="0"
                                            max="{{ $item->total_quantity }}"
                                            value="{{ old('items.'.$item->id, 0) }}"
+                                           :disabled="bookingType === 'lab_only'"
                                            class="w-16 bg-premium-dark border border-white/10 text-white rounded-lg px-2 py-1 text-center text-xs focus:ring-1 focus:ring-brand-orange">
                                     <span class="text-xs text-gray-500">unit</span>
                                 </div>
@@ -115,6 +172,24 @@
                         </div>
                     </div>
                     @endif
+
+                    <!-- Kategori Kegiatan -->
+                    <div>
+                        <label class="label-dark" for="activity_category">
+                            <i class="fa-solid fa-tags mr-2 text-brand-orange"></i>Kategori Kegiatan <span class="text-brand-orange">*</span>
+                        </label>
+                        <select name="activity_category"
+                                id="activity_category"
+                                class="input-dark"
+                                required>
+                            <option value="">-- Pilih Kategori Kegiatan --</option>
+                            @foreach(($categories ?? \App\Models\Booking::ACTIVITY_CATEGORIES) as $key => $label)
+                                <option value="{{ $key }}" {{ old('activity_category') === $key ? 'selected' : '' }}>
+                                    {{ $label }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
 
                     <!-- Tujuan Peminjaman -->
                     <div>
@@ -178,7 +253,7 @@
                         </div>
                         <p class="text-xs text-gray-600 mt-2">
                             <i class="fa-solid fa-circle-info mr-1.5 text-brand-orange/60"></i>
-                            Anda dapat mengunduh template surat pengajuan melalui ikon dokumen di pojok kiri bawah.
+                            Anda dapat mengunduh template surat pengajuan melalui ikon dokumen di pojok kanan bawah.
                         </p>
                     </div>
 

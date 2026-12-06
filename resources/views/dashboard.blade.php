@@ -17,7 +17,12 @@
                 </div>
             @endif
             @if(auth()->user()->role == 'admin')
-                <div class="shrink-0 flex items-center gap-3">
+                <div class="shrink-0 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('admin.returns.index') }}"
+                       class="px-4 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold rounded-full text-xs inline-flex items-center gap-2 transition-colors whitespace-nowrap">
+                        <i class="fa-solid fa-right-left text-brand-orange text-xs"></i>
+                        Pengembalian Barang
+                    </a>
                     <a href="{{ route('admin.items.index') }}"
                        class="px-4 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold rounded-full text-xs inline-flex items-center gap-2 transition-colors whitespace-nowrap">
                         <i class="fa-solid fa-boxes-stacked text-brand-orange text-xs"></i>
@@ -84,11 +89,33 @@
                     <div class="relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
                         <input type="text" name="search" value="{{ request('search') }}"
-                               placeholder="Nama, NIM, atau tujuan..."
+                               placeholder="Nama, NPM, atau tujuan..."
                                class="input-dark pl-9 text-sm py-2.5">
                     </div>
                 </div>
                 <div class="min-w-[160px]">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1.5">Jenis</label>
+                    <select name="booking_type" class="input-dark text-sm py-2.5">
+                        <option value="">— Semua Jenis —</option>
+                        @foreach(($bookingTypes ?? \App\Models\Booking::BOOKING_TYPES) as $typeKey => $typeLabel)
+                            <option value="{{ $typeKey }}" {{ request('booking_type') === $typeKey ? 'selected' : '' }}>
+                                {{ $typeLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="min-w-[160px]">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1.5">Kategori</label>
+                    <select name="activity_category" class="input-dark text-sm py-2.5">
+                        <option value="">— Semua Kategori —</option>
+                        @foreach(($categories ?? \App\Models\Booking::ACTIVITY_CATEGORIES) as $catKey => $catLabel)
+                            <option value="{{ $catKey }}" {{ request('activity_category') === $catKey ? 'selected' : '' }}>
+                                {{ $catLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="min-w-[150px]">
                     <label class="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1.5">Status</label>
                     <select name="status" class="input-dark text-sm py-2.5">
                         <option value="">— Semua Status —</option>
@@ -110,7 +137,7 @@
                     <button type="submit" class="px-4 py-2.5 bg-brand-orange text-white text-xs font-bold rounded-xl hover:bg-orange-600 transition-colors inline-flex items-center gap-1.5">
                         <i class="fa-solid fa-filter"></i> Filter
                     </button>
-                    @if(request()->hasAny(['search', 'status', 'date_from', 'date_to']))
+                    @if(request()->hasAny(['search', 'status', 'booking_type', 'activity_category', 'date_from', 'date_to']))
                         <a href="{{ route('dashboard') }}" class="px-4 py-2.5 bg-white/5 border border-white/10 text-gray-400 text-xs font-bold rounded-xl hover:bg-white/10 transition-colors inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-xmark"></i> Reset
                         </a>
@@ -166,6 +193,16 @@
                             <td class="py-4 px-5 whitespace-nowrap">
                                 <p class="text-gray-300 font-medium">{{ $booking->user->name }}</p>
                                 <p class="text-gray-600 text-xs">{{ $booking->user->nim_nip }}</p>
+                                <div class="flex flex-wrap items-center gap-1 mt-1">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[10px] font-bold">
+                                        {{ $booking->booking_type_label }}
+                                    </span>
+                                    @if($booking->activity_category_label)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-[10px] font-bold">
+                                            <i class="fa-solid fa-tag text-[9px]"></i>{{ $booking->activity_category_label }}
+                                        </span>
+                                    @endif
+                                </div>
                                 <p class="text-gray-400 text-xs truncate max-w-xs mt-1" title="{{ $booking->purpose }}">
                                     <i class="fa-solid fa-file-lines text-[10px] text-brand-orange mr-1"></i>{{ $booking->purpose }}
                                 </p>
@@ -179,14 +216,33 @@
                                 </div>
                             </td>
                             <td class="py-4 px-5 whitespace-nowrap">
-                                <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-bold uppercase tracking-wide whitespace-nowrap {{ $sc['bg'] }}">
-                                    {{ $sc['label'] }}
-                                </span>
-                                @if($booking->attachment_path)
-                                    <span class="ml-1 inline-flex items-center px-2 py-1 rounded-full bg-white/5 border border-white/10 text-gray-500 text-[10px]" title="Ada lampiran">
-                                        <i class="fa-solid fa-paperclip"></i>
-                                    </span>
-                                @endif
+                                <div class="flex flex-col gap-1 items-start">
+                                    <div class="flex items-center gap-1">
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-bold uppercase tracking-wide whitespace-nowrap {{ $sc['bg'] }}">
+                                            {{ $sc['label'] }}
+                                        </span>
+                                        @if($booking->attachment_path)
+                                            <span class="inline-flex items-center px-2 py-1 rounded-full bg-white/5 border border-white/10 text-gray-500 text-[10px]" title="Ada lampiran">
+                                                <i class="fa-solid fa-paperclip"></i>
+                                            </span>
+                                        @endif
+                                    </div>
+                                    @if($booking->items->isNotEmpty() && ! in_array($booking->status, ['rejected', 'cancelled']))
+                                        @php
+                                            $isOverdue = $booking->isItemsOverdue();
+                                            $returnSummary = $booking->items_return_summary;
+                                            $retPillClass = $isOverdue
+                                                ? 'bg-red-500/10 border-red-500/20 text-red-400'
+                                                : ($returnSummary === 'Sudah Dikembalikan'
+                                                    ? 'bg-green-500/10 border-green-500/20 text-green-400'
+                                                    : 'bg-white/5 border-white/10 text-gray-400');
+                                        @endphp
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold {{ $retPillClass }}">
+                                            <i class="fa-solid fa-boxes-stacked text-[9px]"></i>
+                                            {{ $isOverdue ? 'Barang Terlambat' : $returnSummary }}
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="py-4 px-5 text-center whitespace-nowrap">
                                 <div class="flex items-center justify-center gap-2 whitespace-nowrap">
@@ -214,6 +270,12 @@
                                                 </button>
                                             </form>
                                         @elseif(in_array($booking->status, ['approved', 'approved_dosen', 'approved_laboran']))
+                                            @if($booking->items->isNotEmpty() && $booking->hasUnreturnedItems())
+                                                <a href="{{ route('admin.returns.show', $booking->id) }}"
+                                                   class="px-3 py-1.5 bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-xs font-bold rounded-lg hover:bg-brand-orange/20 transition-colors whitespace-nowrap">
+                                                    <i class="fa-solid fa-right-left mr-1"></i>Pengembalian
+                                                </a>
+                                            @endif
                                             <form action="{{ route('bookings.status', $booking->id) }}" method="POST" class="inline-block m-0" onsubmit="return confirm('Tandai peminjaman ini selesai?');">
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="status" value="completed">

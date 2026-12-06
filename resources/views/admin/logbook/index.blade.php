@@ -8,10 +8,6 @@
                 </h2>
             </div>
             <div class="flex items-center gap-3">
-                <a href="{{ route('admin.logbook.export', request()->query()) }}"
-                   class="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-green-600/30 inline-flex items-center gap-2">
-                    <i class="fa-solid fa-file-excel text-sm"></i> Download Spreadsheet (Excel/CSV)
-                </a>
                 <a href="{{ route('dashboard') }}" class="px-4 py-2 bg-white/5 border border-white/10 text-gray-300 font-bold text-xs rounded-xl hover:bg-white/10 transition-colors inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-arrow-left text-xs"></i> Dashboard
                 </a>
@@ -54,16 +50,83 @@
             </div>
         </div>
 
+        {{-- Export Spreadsheet Panel (Pilih Per Bulan / Per Tahun) --}}
+        <div class="card-dark rounded-2xl border border-green-500/20 p-6"
+             x-data="{ exportPeriod: 'monthly' }">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel text-green-400"></i>
+                        Download Rekap Spreadsheet Logbook (Excel / CSV)
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Pilih periode laporan per bulan atau per tahun sebelum mengunduh file spreadsheet.</p>
+                </div>
+            </div>
+
+            <form method="GET" action="{{ route('admin.logbook.export') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label class="label-dark">Periode Unduhan</label>
+                    <select name="period" x-model="exportPeriod" class="input-dark">
+                        <option value="monthly">Per Bulan</option>
+                        <option value="yearly">Per Tahun</option>
+                        <option value="all">Semua Data (Sesuai Filter Tabel)</option>
+                    </select>
+                </div>
+
+                <div x-show="exportPeriod === 'monthly'">
+                    <label class="label-dark">Pilih Bulan</label>
+                    <select name="month" class="input-dark" :disabled="exportPeriod !== 'monthly'">
+                        @foreach([
+                            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+                        ] as $mNum => $mLabel)
+                            <option value="{{ $mNum }}" {{ (int) ($month ?: \Carbon\Carbon::now()->month) === $mNum ? 'selected' : '' }}>
+                                {{ $mLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div x-show="exportPeriod === 'monthly' || exportPeriod === 'yearly'">
+                    <label class="label-dark">Pilih Tahun</label>
+                    <select name="year" class="input-dark" :disabled="exportPeriod === 'all'">
+                        @foreach($availableYears as $y)
+                            <option value="{{ $y }}" {{ (int) ($year ?: \Carbon\Carbon::now()->year) === $y ? 'selected' : '' }}>
+                                {{ $y }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Preserve table filters when period === 'all' --}}
+                <template x-if="exportPeriod === 'all'">
+                    <div class="hidden">
+                        <input type="hidden" name="search" value="{{ $search }}">
+                        <input type="hidden" name="start_date" value="{{ $startDate }}">
+                        <input type="hidden" name="end_date" value="{{ $endDate }}">
+                    </div>
+                </template>
+
+                <div>
+                    <button type="submit"
+                            class="w-full px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-green-600/25 inline-flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-excel text-sm"></i> Download Spreadsheet (Excel/CSV)
+                    </button>
+                </div>
+            </form>
+        </div>
+
         {{-- Filter & Search Form --}}
         <div class="card-dark rounded-2xl border border-white/7 p-6">
             <form method="GET" action="{{ route('admin.logbook.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                 {{-- Search --}}
                 <div class="lg:col-span-2">
-                    <label class="label-dark">Pencarian Nama / NIM / Keperluan</label>
+                    <label class="label-dark">Pencarian Nama / NPM / Keperluan</label>
                     <div class="relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
                         <input type="text" name="search" value="{{ $search }}"
-                               placeholder="Cari nama, NIM, atau keperluan..."
+                               placeholder="Cari nama, NPM, atau keperluan..."
                                class="input-dark pl-9">
                     </div>
                 </div>
@@ -115,7 +178,7 @@
                         <tr>
                             <th class="px-6 py-3.5 font-bold">No</th>
                             <th class="px-6 py-3.5 font-bold">Nama Pengunjung</th>
-                            <th class="px-6 py-3.5 font-bold">NIM / NIP</th>
+                            <th class="px-6 py-3.5 font-bold">NPM / NIP</th>
                             <th class="px-6 py-3.5 font-bold">Keperluan / Aktivitas</th>
                             <th class="px-6 py-3.5 font-bold">Waktu Masuk</th>
                         </tr>
@@ -166,4 +229,3 @@
 
     </div>
 </x-app-layout>
-

@@ -142,10 +142,10 @@
 
                         <div>
                             <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                                NIM / NIP <span class="text-gray-500 font-normal">(Opsional)</span>
+                                NPM / NIP <span class="text-gray-500 font-normal">(Opsional)</span>
                             </label>
                             <input type="text" name="nim" value="{{ old('nim') }}"
-                                   placeholder="Contoh: 202401001"
+                                   placeholder="Contoh: 23082010001"
                                    class="input-field">
                         </div>
 
@@ -268,7 +268,7 @@
                                 </div>
                                 <p class="text-gray-400 text-xs mt-0.5 truncate">{{ $log->purpose }}</p>
                                 @if($log->nim)
-                                    <p class="text-gray-500 text-xs font-mono mt-0.5">NIM/NIP: {{ $log->nim }}</p>
+                                    <p class="text-gray-500 text-xs font-mono mt-0.5">NPM/NIP: {{ $log->nim }}</p>
                                 @endif
                             </div>
                         </div>

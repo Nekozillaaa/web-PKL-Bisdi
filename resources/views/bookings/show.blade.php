@@ -54,10 +54,26 @@
                         <p class="text-white font-semibold">{{ $booking->laboratory->name }}</p>
                     </div>
                     <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Jenis Peminjaman</p>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-bold rounded-full">
+                            <i class="fa-solid fa-layer-group text-[10px]"></i>
+                            {{ $booking->booking_type_label }}
+                        </span>
+                    </div>
+                    <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Pemohon</p>
                         <p class="text-white font-semibold">{{ $booking->user->name }}</p>
-                        <p class="text-gray-500 text-xs">NIM/NIP: {{ $booking->user->nim_nip ?? '-' }}</p>
+                        <p class="text-gray-500 text-xs">NPM/NIP: {{ $booking->user->nim_nip ?? '-' }}</p>
                     </div>
+                    @if($booking->activity_category_label)
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Kategori Kegiatan</p>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-xs font-bold rounded-full">
+                            <i class="fa-solid fa-tag text-[10px]"></i>
+                            {{ $booking->activity_category_label }}
+                        </span>
+                    </div>
+                    @endif
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Waktu Mulai</p>
                         <p class="text-white font-semibold">{{ \Carbon\Carbon::parse($booking->start_time)->format('d M Y, H:i') }}</p>
@@ -126,24 +142,67 @@
 
                 @if($booking->items->isNotEmpty())
                 <div class="card-dark rounded-2xl border border-white/7 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-white/5 bg-premium-gray/30">
+                    <div class="px-6 py-4 border-b border-white/5 bg-premium-gray/30 flex items-center justify-between gap-2">
                         <h3 class="font-bold text-white text-sm flex items-center gap-2">
                             <i class="fa-solid fa-boxes-stacked text-brand-orange"></i>
-                            Perangkat yang Dipinjam
+                            Perangkat yang Dipinjam & Status Pengembalian
                         </h3>
+                        @if($booking->isItemsOverdue())
+                            <span class="px-2.5 py-0.5 bg-red-500/15 border border-red-500/30 text-red-400 text-[10px] font-bold uppercase rounded-full">
+                                Terlambat Kembali
+                            </span>
+                        @endif
                     </div>
                     <div class="p-6 divide-y divide-white/5">
                         @foreach($booking->items as $bItem)
-                        <div class="flex items-center justify-between py-2.5">
-                            <div>
-                                <p class="text-sm font-semibold text-white">{{ $bItem->labItem->name ?? 'Perangkat' }}</p>
-                                <p class="text-xs text-gray-500 font-mono">{{ $bItem->labItem->code ?? '-' }}</p>
+                        @php
+                            $retStatus = $bItem->return_status ?? 'borrowed';
+                            $retBadge = match ($retStatus) {
+                                'returned' => 'bg-green-500/10 border-green-500/20 text-green-400',
+                                'partial'  => 'bg-yellow-500/10 border-yellow-500/20 text-yellow-300',
+                                default    => 'bg-orange-500/10 border-orange-500/20 text-brand-orange',
+                            };
+                        @endphp
+                        <div class="py-3 space-y-2">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-sm font-semibold text-white">{{ $bItem->labItem->name ?? 'Perangkat' }}</p>
+                                    <p class="text-xs text-gray-500 font-mono">{{ $bItem->labItem->code ?? '-' }}</p>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="px-2.5 py-1 border text-[11px] font-bold rounded-full {{ $retBadge }}">
+                                        {{ $bItem->return_status_label }}
+                                    </span>
+                                    <span class="px-3 py-1 bg-white/5 border border-white/10 text-white text-xs font-bold rounded-full">
+                                        Kembali: {{ $bItem->returned_quantity }}/{{ $bItem->quantity }} unit
+                                    </span>
+                                </div>
                             </div>
-                            <span class="px-3 py-1 bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-xs font-bold rounded-full">
-                                {{ $bItem->quantity }} unit
-                            </span>
+                            @if($bItem->returned_at)
+                            <div class="text-xs text-gray-400 bg-white/3 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                    <i class="fa-solid fa-clipboard-check text-green-400 mr-1"></i>
+                                    Kondisi: <strong class="text-white">{{ $bItem->return_condition_label ?? '-' }}</strong>
+                                    @if($bItem->return_notes) · {{ $bItem->return_notes }} @endif
+                                </span>
+                                <span class="text-gray-500">
+                                    {{ $bItem->returned_at->format('d M Y, H:i') }}
+                                    @if($bItem->receivedBy) · Penerima: {{ $bItem->receivedBy->name }} @endif
+                                </span>
+                            </div>
+                            @endif
                         </div>
                         @endforeach
+
+                        @if(auth()->user()->role === 'admin' && ! in_array($booking->status, ['pending', 'rejected', 'cancelled']))
+                        <div class="pt-4">
+                            <a href="{{ route('admin.returns.show', $booking->id) }}"
+                               class="w-full py-2.5 px-4 bg-gradient-brand text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-right-left"></i>
+                                {{ $booking->hasUnreturnedItems() ? 'Catat Pengembalian Barang' : 'Lihat Detail Pencatatan Pengembalian' }}
+                            </a>
+                        </div>
+                        @endif
                     </div>
                 </div>
                 @endif

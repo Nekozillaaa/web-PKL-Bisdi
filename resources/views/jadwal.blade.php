@@ -165,7 +165,17 @@
                             <div class="flex items-start justify-between gap-3 mb-3">
                                 <div>
                                     <h3 class="font-bold text-white text-base">{{ $schedule->purpose }}</h3>
-                                    <p class="text-gray-400 text-xs mt-0.5">Pemohon: {{ $schedule->user->name }}</p>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[10px] font-bold">
+                                            {{ $schedule->booking_type_label }}
+                                        </span>
+                                        @if($schedule->activity_category_label)
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-[10px] font-bold">
+                                                <i class="fa-solid fa-tag text-[9px]"></i> {{ $schedule->activity_category_label }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-gray-400 text-xs mt-1">Pemohon: {{ $schedule->user->name }}</p>
                                 </div>
                                 <span class="px-2.5 py-1 bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-bold uppercase rounded-full shrink-0">
                                     Disetujui

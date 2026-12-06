@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\LabLogbook;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,33 +19,10 @@ class LogbookController extends Controller
         $month = $request->input('month');
         $year = $request->input('year');
 
-        $query = LabLogbook::query();
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('nim', 'like', "%{$search}%")
-                    ->orWhere('purpose', 'like', "%{$search}%");
-            });
-        }
-
-        if ($startDate) {
-            $query->whereDate('entry_at', '>=', $startDate);
-        }
-
-        if ($endDate) {
-            $query->whereDate('entry_at', '<=', $endDate);
-        }
-
-        if ($month) {
-            $query->whereMonth('entry_at', $month);
-        }
-
-        if ($year) {
-            $query->whereYear('entry_at', $year);
-        }
-
-        $logbooks = $query->orderByDesc('entry_at')->paginate(20)->withQueryString();
+        $logbooks = $this->buildFilteredQuery($request)
+            ->orderByDesc('entry_at')
+            ->paginate(20)
+            ->withQueryString();
 
         $stats = [
             'total' => LabLogbook::count(),
@@ -54,46 +32,46 @@ class LogbookController extends Controller
                 ->count(),
         ];
 
-        return view('admin.logbook.index', compact('logbooks', 'stats', 'search', 'startDate', 'endDate', 'month', 'year'));
+        $availableYears = range(Carbon::now()->year, 2023);
+
+        return view('admin.logbook.index', compact(
+            'logbooks',
+            'stats',
+            'search',
+            'startDate',
+            'endDate',
+            'month',
+            'year',
+            'availableYears'
+        ));
     }
 
     public function export(Request $request): StreamedResponse
     {
-        $search = $request->input('search');
-        $startDate = $request->input('start_date');
-        $endDate = $request->input('end_date');
-        $month = $request->input('month');
-        $year = $request->input('year');
+        $period = $request->input('period');
+        $year = (int) $request->input('year', Carbon::now()->year);
+        $month = (int) $request->input('month', Carbon::now()->month);
 
-        $query = LabLogbook::query();
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('nim', 'like', "%{$search}%")
-                    ->orWhere('purpose', 'like', "%{$search}%");
-            });
-        }
-
-        if ($startDate) {
-            $query->whereDate('entry_at', '>=', $startDate);
-        }
-
-        if ($endDate) {
-            $query->whereDate('entry_at', '<=', $endDate);
-        }
-
-        if ($month) {
-            $query->whereMonth('entry_at', $month);
-        }
-
-        if ($year) {
-            $query->whereYear('entry_at', $year);
+        if ($period === 'yearly') {
+            $request->validate([
+                'year' => 'required|integer|min:2020|max:2100',
+            ]);
+            $query = LabLogbook::whereYear('entry_at', $year);
+            $fileName = "logbook_lab_bisnis_digital_tahun_{$year}_".Carbon::now()->format('Ymd_His').'.csv';
+        } elseif ($period === 'monthly') {
+            $request->validate([
+                'year' => 'required|integer|min:2020|max:2100',
+                'month' => 'required|integer|min:1|max:12',
+            ]);
+            $query = LabLogbook::whereYear('entry_at', $year)->whereMonth('entry_at', $month);
+            $monthPadded = str_pad((string) $month, 2, '0', STR_PAD_LEFT);
+            $fileName = "logbook_lab_bisnis_digital_{$year}_{$monthPadded}_".Carbon::now()->format('Ymd_His').'.csv';
+        } else {
+            $query = $this->buildFilteredQuery($request);
+            $fileName = 'logbook_lab_bisnis_digital_'.Carbon::now()->format('Ymd_His').'.csv';
         }
 
         $records = $query->orderBy('entry_at', 'asc')->get();
-
-        $fileName = 'logbook_lab_bisnis_digital_'.Carbon::now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () use ($records) {
             $output = fopen('php://output', 'w');
@@ -105,7 +83,7 @@ class LogbookController extends Controller
             fputcsv($output, [
                 'No',
                 'Nama Lengkap',
-                'NIM / NIP',
+                'NPM / NIP',
                 'Keperluan / Aktivitas',
                 'Tanggal Kunjungan',
                 'Waktu Masuk (WIB)',
@@ -130,5 +108,42 @@ class LogbookController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'no-store, no-cache',
         ]);
+    }
+
+    private function buildFilteredQuery(Request $request): Builder
+    {
+        $search = $request->input('search');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        $month = $request->input('month');
+        $year = $request->input('year');
+
+        $query = LabLogbook::query();
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('nim', 'like', "%{$search}%")
+                    ->orWhere('purpose', 'like', "%{$search}%");
+            });
+        }
+
+        if ($startDate) {
+            $query->whereDate('entry_at', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $query->whereDate('entry_at', '<=', $endDate);
+        }
+
+        if ($month) {
+            $query->whereMonth('entry_at', $month);
+        }
+
+        if ($year) {
+            $query->whereYear('entry_at', $year);
+        }
+
+        return $query;
     }
 }
